@@ -1,0 +1,6 @@
+{
+  "name": "Apex SAT",
+  "description": "Your digital SAT, at its peak. Interactive SAT preparation platform with target score tracking, lesson calendar, practice simulations, vocabulary builder, and midterm analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,565 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Authenticated user account with role, approval status, coin balance, and private contact info",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email_or_phone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "teacher", "student"]
+        },
+        "is_admin": {
+          "type": "boolean"
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved"]
+        },
+        "sat_access": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "full_name",
+        "email_or_phone",
+        "role",
+        "is_admin",
+        "coins",
+        "status",
+        "created_at"
+      ]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "SAT study group assigned to an approved teacher with schedule details",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "teacher_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "teacher_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "lesson_days": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "lesson_time": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "teacher_id",
+        "teacher_name",
+        "name",
+        "lesson_days",
+        "lesson_time",
+        "created_at"
+      ]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Non-PII student membership and coin standing inside a group for roster and class leaderboard",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "group_id",
+        "student_id",
+        "full_name",
+        "coins",
+        "created_at"
+      ]
+    },
+    "GroupStudentLink": {
+      "title": "GroupStudentLink",
+      "description": "Lookup index linking an approved student to their assigned group and teacher schedule",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "teacher_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "teacher_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "lesson_days": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "lesson_time": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "group_id",
+        "student_id",
+        "teacher_id",
+        "group_name",
+        "teacher_name",
+        "lesson_days",
+        "lesson_time",
+        "created_at"
+      ]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Teacher-recorded daily attendance entry hidden from students",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Keldi", "Kelmadi", "Sababli"]
+        },
+        "recorded_by": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "group_id",
+        "student_id",
+        "date",
+        "status",
+        "recorded_by",
+        "updated_at"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Classwork or Homework assignment posted by the group's teacher",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "teacher_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Classwork", "Homework"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "due_date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "file_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "file_name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "group_id",
+        "teacher_id",
+        "type",
+        "title",
+        "instructions",
+        "due_date",
+        "file_url",
+        "file_name",
+        "created_at"
+      ]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student submission for a group task, graded by the teacher with idempotent +5 coin award",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "group_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "task_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "file_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "file_name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "grade": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "teacher_feedback": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "coins_awarded": {
+          "type": "boolean"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "group_id",
+        "task_id",
+        "student_id",
+        "student_name",
+        "notes",
+        "file_url",
+        "file_name",
+        "grade",
+        "teacher_feedback",
+        "coins_awarded",
+        "submitted_at"
+      ]
+    },
+    "SatQuestionDoc": {
+      "title": "SatQuestionDoc",
+      "description": "Admin-managed Digital SAT practice question with optional Desmos preset expression",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "section": {
+          "type": "string",
+          "enum": ["Reading & Writing", "Math"]
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Foundation", "Medium", "Hard"]
+        },
+        "passage": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1200
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 4 multiple-choice options"
+        },
+        "correct_index": {
+          "type": "integer"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 2000
+        },
+        "desmos_expr": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "created_by": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "section",
+        "domain",
+        "difficulty",
+        "passage",
+        "prompt",
+        "options",
+        "correct_index",
+        "explanation",
+        "desmos_expr",
+        "created_by",
+        "created_at"
+      ]
+    },
+    "SatAttempt": {
+      "title": "SatAttempt",
+      "description": "Student Digital SAT mock test result saved when SAT access is approved by admin",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "student_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "section": {
+          "type": "string",
+          "enum": ["Full Digital SAT", "Reading & Writing", "Math"]
+        },
+        "rw_score": {
+          "type": "integer"
+        },
+        "math_score": {
+          "type": "integer"
+        },
+        "total_score": {
+          "type": "integer"
+        },
+        "accuracy": {
+          "type": "integer"
+        },
+        "module2_track": {
+          "type": "string",
+          "enum": ["Standard", "Hard"]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "student_id",
+        "student_name",
+        "section",
+        "rw_score",
+        "math_score",
+        "total_score",
+        "accuracy",
+        "module2_track",
+        "created_at"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "User profiles containing role, approval status, SAT access permission, coins, and private contact PII"
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/Group" },
+      "description": "SAT study groups managed by admins and assigned to teachers"
+    },
+    "/groups/{groupId}/members/{studentId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Group roster and coin rankings accessible to group members, teacher, and admins"
+    },
+    "/group_students/{membershipId}": {
+      "schema": { "$ref": "#/entities/GroupStudentLink" },
+      "description": "Membership lookup records for students, teachers, and admins"
+    },
+    "/groups/{groupId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Teacher-only daily attendance records (blocked for students)"
+    },
+    "/groups/{groupId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Classwork and Homework tasks posted for the group"
+    },
+    "/groups/{groupId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Student submissions and teacher grades/feedback for group tasks"
+    },
+    "/sat_questions/{questionId}": {
+      "schema": { "$ref": "#/entities/SatQuestionDoc" },
+      "description": "Admin-managed Digital SAT practice questions accessible only when SAT access is approved"
+    },
+    "/sat_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/SatAttempt" },
+      "description": "Saved Digital SAT simulation scores per student"
+    }
+  }
+}

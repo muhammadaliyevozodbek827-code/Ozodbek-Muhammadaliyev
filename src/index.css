@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+:root {
+  --bg: #F0ECFA;
+  --surface: #ffffff;
+  --ink: #150f26;
+  --muted: #5b5673;
+  --line: #e1daf1;
+  --brand: #6C2BD9;
+  --brand2: #4A1BA6;
+  --brand3: #3A1485;
+  --tint: #EEE7FB;
+  --on: #ffffff;
+  --pencil: #FFC93C;
+  --tg: #2AABEE;
+  --err: #c23b3b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #150c26;
+    --surface: #21153a;
+    --ink: #f3eeff;
+    --muted: #b9aad6;
+    --line: #382a58;
+    --brand: #8f5cf0;
+    --tint: #2f2050;
+    --on: #150c26;
+    --err: #ff7b7b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #150c26;
+  --surface: #21153a;
+  --ink: #f3eeff;
+  --muted: #b9aad6;
+  --line: #382a58;
+  --brand: #8f5cf0;
+  --tint: #2f2050;
+  --on: #150c26;
+  --err: #ff7b7b;
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+.apex-marquee {
+  overflow: hidden;
+  background: var(--brand2);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 9px 0;
+  white-space: nowrap;
+}
+
+.apex-marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: apex-mq 32s linear infinite;
+}
+
+@keyframes apex-mq {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apex-marquee span {
+    animation: none;
+    padding-left: 16px;
+    white-space: normal;
+    display: block;
+  }
+}

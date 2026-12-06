@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Apex SAT",
+  "short_name": "Apex SAT",
+  "description": "Digital SAT, Desmos va o‘quv markaz platformasi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#6C2BD9",
+  "background_color": "#f9f8fc",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

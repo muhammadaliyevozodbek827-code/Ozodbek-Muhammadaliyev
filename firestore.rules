@@ -1,0 +1,510 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------- GLOBAL HELPERS ----------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'muhammadaliyevozodbek827@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function requesterProfilePath() {
+      return /databases/$(database)/documents/profiles/$(request.auth.uid);
+    }
+
+    function hasProfile() {
+      return isSignedIn() && exists(requesterProfilePath());
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        hasProfile()
+        && get(requesterProfilePath()).data.status == 'approved'
+        && (
+          get(requesterProfilePath()).data.role == 'super_admin'
+          || get(requesterProfilePath()).data.is_admin == true
+        )
+      );
+    }
+
+    function isApprovedTeacher() {
+      return hasProfile()
+        && get(requesterProfilePath()).data.status == 'approved'
+        && get(requesterProfilePath()).data.role == 'teacher';
+    }
+
+    function isGroupTeacher(groupId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/groups/$(groupId))
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.teacher_id == request.auth.uid;
+    }
+
+    function isGroupMember(groupId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function isSatUnlocked() {
+      return isAdmin() || isApprovedTeacher() || (
+        hasProfile()
+        && get(requesterProfilePath()).data.status == 'approved'
+        && ('sat_access' in get(requesterProfilePath()).data)
+        && get(requesterProfilePath()).data.sat_access == true
+      );
+    }
+
+    // ---------------- VALIDATION BLUEPRINTS ----------------
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'id', 'full_name', 'email_or_phone', 'role', 'is_admin', 'coins', 'status', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'full_name', 'email_or_phone', 'role', 'is_admin', 'coins', 'status', 'sat_access', 'created_at'
+        ])
+        && isValidId(data.id)
+        && data.full_name is string && data.full_name.size() >= 2 && data.full_name.size() <= 120
+        && data.email_or_phone is string && data.email_or_phone.size() >= 3 && data.email_or_phone.size() <= 160
+        && data.role in ['super_admin', 'teacher', 'student']
+        && data.is_admin is bool
+        && data.coins is int && data.coins >= 0 && data.coins <= 1000000
+        && data.status in ['pending', 'approved']
+        && (!('sat_access' in data) || data.sat_access is bool)
+        && data.created_at is timestamp;
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll([
+          'id', 'teacher_id', 'teacher_name', 'name', 'lesson_days', 'lesson_time', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'teacher_id', 'teacher_name', 'name', 'lesson_days', 'lesson_time', 'created_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.teacher_id)
+        && data.teacher_name is string && data.teacher_name.size() >= 2 && data.teacher_name.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.lesson_days is string && data.lesson_days.size() >= 2 && data.lesson_days.size() <= 100
+        && data.lesson_time is string && data.lesson_time.size() >= 2 && data.lesson_time.size() <= 60
+        && data.created_at is timestamp;
+    }
+
+    function isValidGroupMember(data) {
+      return data.keys().hasAll([
+          'id', 'group_id', 'student_id', 'full_name', 'coins', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'group_id', 'student_id', 'full_name', 'coins', 'created_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.group_id)
+        && isValidId(data.student_id)
+        && data.full_name is string && data.full_name.size() >= 2 && data.full_name.size() <= 120
+        && data.coins is int && data.coins >= 0 && data.coins <= 1000000
+        && data.created_at is timestamp;
+    }
+
+    function isValidGroupStudentLink(data) {
+      return data.keys().hasAll([
+          'id', 'group_id', 'student_id', 'teacher_id', 'group_name', 'teacher_name', 'lesson_days', 'lesson_time', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'group_id', 'student_id', 'teacher_id', 'group_name', 'teacher_name', 'lesson_days', 'lesson_time', 'created_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.group_id)
+        && isValidId(data.student_id)
+        && isValidId(data.teacher_id)
+        && data.group_name is string && data.group_name.size() >= 1 && data.group_name.size() <= 100
+        && data.teacher_name is string && data.teacher_name.size() >= 2 && data.teacher_name.size() <= 120
+        && data.lesson_days is string && data.lesson_days.size() >= 2 && data.lesson_days.size() <= 100
+        && data.lesson_time is string && data.lesson_time.size() >= 2 && data.lesson_time.size() <= 60
+        && data.created_at is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'id', 'group_id', 'student_id', 'date', 'status', 'recorded_by', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'group_id', 'student_id', 'date', 'status', 'recorded_by', 'updated_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.group_id)
+        && isValidId(data.student_id)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.status in ['Keldi', 'Kelmadi', 'Sababli']
+        && isValidId(data.recorded_by)
+        && data.updated_at is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'id', 'group_id', 'teacher_id', 'type', 'title', 'instructions', 'due_date', 'file_url', 'file_name', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'group_id', 'teacher_id', 'type', 'title', 'instructions', 'due_date', 'file_url', 'file_name', 'created_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.group_id)
+        && isValidId(data.teacher_id)
+        && data.type in ['Classwork', 'Homework']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.instructions is string && data.instructions.size() <= 4000
+        && data.due_date is string && data.due_date.size() <= 20
+        && data.file_url is string && data.file_url.size() <= 500
+        && data.file_name is string && data.file_name.size() <= 255
+        && data.created_at is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'id', 'group_id', 'task_id', 'student_id', 'student_name', 'notes', 'file_url', 'file_name', 'grade', 'teacher_feedback', 'coins_awarded', 'submitted_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'group_id', 'task_id', 'student_id', 'student_name', 'notes', 'file_url', 'file_name', 'grade', 'teacher_feedback', 'coins_awarded', 'submitted_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.group_id)
+        && isValidId(data.task_id)
+        && isValidId(data.student_id)
+        && data.student_name is string && data.student_name.size() >= 2 && data.student_name.size() <= 120
+        && data.notes is string && data.notes.size() <= 4000
+        && data.file_url is string && data.file_url.size() <= 500
+        && data.file_name is string && data.file_name.size() <= 255
+        && data.grade is string && data.grade.size() <= 40
+        && data.teacher_feedback is string && data.teacher_feedback.size() <= 1000
+        && data.coins_awarded is bool
+        && data.submitted_at is timestamp;
+    }
+
+    function isValidSatQuestion(data) {
+      return data.keys().hasAll([
+          'id', 'section', 'domain', 'difficulty', 'passage', 'prompt', 'options', 'correct_index', 'explanation', 'desmos_expr', 'created_by', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'section', 'domain', 'difficulty', 'passage', 'prompt', 'options', 'correct_index', 'explanation', 'desmos_expr', 'created_by', 'created_at'
+        ])
+        && isValidId(data.id)
+        && data.section in ['Reading & Writing', 'Math']
+        && data.domain is string && data.domain.size() >= 2 && data.domain.size() <= 120
+        && data.difficulty in ['Foundation', 'Medium', 'Hard']
+        && data.passage is string && data.passage.size() <= 3000
+        && data.prompt is string && data.prompt.size() >= 3 && data.prompt.size() <= 1200
+        && data.options is list && data.options.size() == 4
+        && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 400
+        && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 400
+        && data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 400
+        && data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 400
+        && data.correct_index is int && data.correct_index >= 0 && data.correct_index <= 3
+        && data.explanation is string && data.explanation.size() >= 2 && data.explanation.size() <= 2000
+        && data.desmos_expr is string && data.desmos_expr.size() <= 300
+        && isValidId(data.created_by)
+        && data.created_at is timestamp;
+    }
+
+    function isValidSatAttempt(data) {
+      return data.keys().hasAll([
+          'id', 'student_id', 'student_name', 'section', 'rw_score', 'math_score', 'total_score', 'accuracy', 'module2_track', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'id', 'student_id', 'student_name', 'section', 'rw_score', 'math_score', 'total_score', 'accuracy', 'module2_track', 'created_at'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.student_id)
+        && data.student_name is string && data.student_name.size() >= 2 && data.student_name.size() <= 120
+        && data.section in ['Full Digital SAT', 'Reading & Writing', 'Math']
+        && data.rw_score is int && data.rw_score >= 200 && data.rw_score <= 800
+        && data.math_score is int && data.math_score >= 200 && data.math_score <= 800
+        && data.total_score is int && data.total_score >= 400 && data.total_score <= 1600
+        && data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100
+        && data.module2_track in ['Standard', 'Hard']
+        && data.created_at is timestamp;
+    }
+
+    // ---------------- COLLECTION RULES ----------------
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidProfile(incoming())
+        && incoming().id == userId
+        && incoming().created_at == request.time
+        && incoming().coins == 0
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'super_admin' && incoming().is_admin == true && incoming().status == 'approved' && (!('sat_access' in incoming()) || incoming().sat_access == true))
+          || (incoming().role == 'student' && incoming().is_admin == false && incoming().status == 'pending' && (!('sat_access' in incoming()) || incoming().sat_access == false))
+        );
+
+      allow update: if isValidId(userId)
+        && isValidProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().created_at == existing().created_at
+        && (
+          (isAdmin() && (existing().role != 'super_admin' || (incoming().role == 'super_admin' && incoming().is_admin == true && incoming().status == 'approved')))
+          || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'email_or_phone']))
+          || (isApprovedTeacher() && existing().role == 'student' && existing().status == 'approved' && incoming().diff(existing()).affectedKeys().hasOnly(['coins']) && incoming().coins == existing().coins + 5)
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && existing().role != 'super_admin';
+    }
+
+    match /group_students/{membershipId} {
+      allow get: if isValidId(membershipId) && (
+        isAdmin()
+        || (isSignedIn() && (existing().student_id == request.auth.uid || existing().teacher_id == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (existing().student_id == request.auth.uid || existing().teacher_id == request.auth.uid)
+      );
+      allow create: if isValidId(membershipId)
+        && isAdmin()
+        && isValidGroupStudentLink(incoming())
+        && incoming().id == membershipId
+        && incoming().created_at == request.time
+        && exists(/databases/$(database)/documents/groups/$(incoming().group_id))
+        && exists(/databases/$(database)/documents/profiles/$(incoming().student_id));
+      allow update: if isValidId(membershipId)
+        && isAdmin()
+        && isValidGroupStudentLink(incoming())
+        && incoming().id == existing().id
+        && incoming().created_at == existing().created_at;
+      allow delete: if isValidId(membershipId) && isAdmin();
+    }
+
+    match /groups/{groupId} {
+      allow get: if isValidId(groupId) && (
+        isAdmin()
+        || (isSignedIn() && existing().teacher_id == request.auth.uid)
+        || isGroupMember(groupId)
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().teacher_id == request.auth.uid);
+
+      allow create: if isValidId(groupId)
+        && isAdmin()
+        && isValidGroup(incoming())
+        && incoming().id == groupId
+        && incoming().created_at == request.time
+        && exists(/databases/$(database)/documents/profiles/$(incoming().teacher_id));
+
+      allow update: if isValidId(groupId)
+        && isAdmin()
+        && isValidGroup(incoming())
+        && incoming().id == existing().id
+        && incoming().created_at == existing().created_at;
+
+      allow delete: if isValidId(groupId) && isAdmin();
+
+      match /members/{studentId} {
+        allow get: if isValidId(groupId) && isValidId(studentId) && (
+          isAdmin() || isGroupTeacher(groupId) || isGroupMember(groupId)
+        );
+        allow list: if isAdmin() || isGroupTeacher(groupId) || isGroupMember(groupId);
+
+        allow create: if isValidId(groupId)
+          && isValidId(studentId)
+          && isAdmin()
+          && isValidGroupMember(incoming())
+          && incoming().id == studentId
+          && incoming().student_id == studentId
+          && incoming().group_id == groupId
+          && incoming().created_at == request.time
+          && exists(/databases/$(database)/documents/profiles/$(studentId));
+
+        allow update: if isValidId(groupId)
+          && isValidId(studentId)
+          && isValidGroupMember(incoming())
+          && incoming().id == existing().id
+          && incoming().group_id == existing().group_id
+          && incoming().student_id == existing().student_id
+          && incoming().created_at == existing().created_at
+          && (
+            isAdmin()
+            || (isGroupTeacher(groupId) && incoming().diff(existing()).affectedKeys().hasOnly(['coins']) && incoming().coins == existing().coins + 5)
+          );
+
+        allow delete: if isValidId(groupId) && isValidId(studentId) && isAdmin();
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isValidId(groupId) && isValidId(attendanceId) && (isAdmin() || isGroupTeacher(groupId));
+        allow list: if isAdmin() || isGroupTeacher(groupId);
+
+        allow create: if isValidId(groupId)
+          && isValidId(attendanceId)
+          && (isAdmin() || isGroupTeacher(groupId))
+          && isValidAttendance(incoming())
+          && incoming().id == attendanceId
+          && incoming().group_id == groupId
+          && incoming().recorded_by == request.auth.uid
+          && incoming().updated_at == request.time
+          && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(incoming().student_id));
+
+        allow update: if isValidId(groupId)
+          && isValidId(attendanceId)
+          && (isAdmin() || isGroupTeacher(groupId))
+          && isValidAttendance(incoming())
+          && incoming().id == existing().id
+          && incoming().group_id == existing().group_id
+          && incoming().student_id == existing().student_id
+          && incoming().date == existing().date
+          && incoming().recorded_by == request.auth.uid
+          && incoming().updated_at == request.time;
+
+        allow delete: if isValidId(groupId) && isValidId(attendanceId) && isAdmin();
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(groupId) && isValidId(taskId) && (
+          isAdmin() || isGroupTeacher(groupId) || isGroupMember(groupId)
+        );
+        allow list: if isAdmin() || isGroupTeacher(groupId) || isGroupMember(groupId);
+
+        allow create: if isValidId(groupId)
+          && isValidId(taskId)
+          && (isAdmin() || isGroupTeacher(groupId))
+          && isValidTask(incoming())
+          && incoming().id == taskId
+          && incoming().group_id == groupId
+          && incoming().teacher_id == request.auth.uid
+          && incoming().created_at == request.time;
+
+        allow update: if isValidId(groupId)
+          && isValidId(taskId)
+          && (isAdmin() || isGroupTeacher(groupId))
+          && isValidTask(incoming())
+          && incoming().id == existing().id
+          && incoming().group_id == existing().group_id
+          && incoming().teacher_id == existing().teacher_id
+          && incoming().created_at == existing().created_at;
+
+        allow delete: if isValidId(groupId) && isValidId(taskId) && (isAdmin() || isGroupTeacher(groupId));
+      }
+
+      match /submissions/{submissionId} {
+        allow get: if isValidId(groupId) && isValidId(submissionId) && (
+          isAdmin()
+          || isGroupTeacher(groupId)
+          || (isGroupMember(groupId) && existing().student_id == request.auth.uid)
+        );
+        allow list: if isAdmin()
+          || isGroupTeacher(groupId)
+          || (isGroupMember(groupId) && existing().student_id == request.auth.uid);
+
+        allow create: if isValidId(groupId)
+          && isValidId(submissionId)
+          && isGroupMember(groupId)
+          && isValidSubmission(incoming())
+          && incoming().id == submissionId
+          && incoming().group_id == groupId
+          && incoming().student_id == request.auth.uid
+          && incoming().coins_awarded == false
+          && incoming().grade == ''
+          && incoming().teacher_feedback == ''
+          && incoming().submitted_at == request.time
+          && exists(/databases/$(database)/documents/groups/$(groupId)/tasks/$(incoming().task_id));
+
+        allow update: if isValidId(groupId)
+          && isValidId(submissionId)
+          && isValidSubmission(incoming())
+          && incoming().id == existing().id
+          && incoming().group_id == existing().group_id
+          && incoming().task_id == existing().task_id
+          && incoming().student_id == existing().student_id
+          && (
+            (
+              (isAdmin() || isGroupTeacher(groupId))
+              && incoming().submitted_at == existing().submitted_at
+              && incoming().diff(existing()).affectedKeys().hasOnly(['grade', 'teacher_feedback', 'coins_awarded'])
+              && (!existing().coins_awarded || incoming().coins_awarded == true)
+            )
+            || (
+              isGroupMember(groupId)
+              && existing().student_id == request.auth.uid
+              && incoming().submitted_at == request.time
+              && incoming().grade == existing().grade
+              && incoming().teacher_feedback == existing().teacher_feedback
+              && incoming().coins_awarded == existing().coins_awarded
+              && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'file_url', 'file_name', 'submitted_at'])
+            )
+          );
+
+        allow delete: if isValidId(groupId) && isValidId(submissionId) && isAdmin();
+      }
+    }
+
+    match /sat_questions/{questionId} {
+      allow get: if isValidId(questionId) && isSatUnlocked();
+      allow list: if isSatUnlocked();
+
+      allow create: if isValidId(questionId)
+        && isAdmin()
+        && isValidSatQuestion(incoming())
+        && incoming().id == questionId
+        && incoming().created_by == request.auth.uid
+        && incoming().created_at == request.time;
+
+      allow update: if isValidId(questionId)
+        && isAdmin()
+        && isValidSatQuestion(incoming())
+        && incoming().id == existing().id
+        && incoming().created_by == existing().created_by
+        && incoming().created_at == existing().created_at;
+
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    match /sat_attempts/{attemptId} {
+      allow get: if isValidId(attemptId) && (
+        isAdmin()
+        || isApprovedTeacher()
+        || (isSatUnlocked() && existing().student_id == request.auth.uid)
+      );
+      allow list: if isAdmin() || isApprovedTeacher() || (
+        isSignedIn() && existing().student_id == request.auth.uid
+      );
+
+      allow create: if isValidId(attemptId)
+        && isSatUnlocked()
+        && isValidSatAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().student_id == request.auth.uid
+        && incoming().created_at == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(attemptId) && isAdmin();
+    }
+  }
+}
